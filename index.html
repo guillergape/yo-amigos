@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- La guía pública de las invitaciones de yo> (1 Dic 2026, yo/invita.py). Se publica tal cual como index.html en
+     github.com/guillergape/yo-amigos (GitHub Pages). No lleva datos ni acceso a nada: todo lo de cada invitación va tras
+     «#» en el enlace (de, a, ts, h, t, e), y eso el navegador no se lo manda a nadie. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Invitación a yo></title>
+<style>
+  :root { --tx: #24292f; --gr: #6e7781; --bg: #f7f5f1; --cj: #ffffff; --bo: #e3ded5; --az: #3d6cc0; --ve: #1a7f37; --ve2: #e7f5ea; }
+  @media (prefers-color-scheme: dark) { :root { --tx: #e6e6e6; --gr: #9aa4ae; --bg: #16181c; --cj: #20242a; --bo: #343a42; --az: #6f9be6; --ve: #3fb45d; --ve2: #1d3324; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--tx); background: var(--bg); }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 22px; margin: 6px 0 4px; } .sub { color: var(--gr); margin: 0 0 18px; }
+  .paso { background: var(--cj); border: 1px solid var(--bo); border-radius: 14px; padding: 14px 16px; margin: 12px 0; }
+  .paso h2 { font-size: 17px; margin: 0 0 6px; display: flex; gap: 10px; align-items: center; }
+  .n { width: 28px; height: 28px; border-radius: 50%; background: var(--az); color: white; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; flex: none; }
+  .paso.hecho { opacity: .6; } .paso.hecho .n { background: var(--ve); } .paso.luego { opacity: .45; }
+  .paso p { margin: 4px 0 10px; }
+  .bts { display: flex; flex-wrap: wrap; gap: 8px; }
+  a.bt, button { font: inherit; font-weight: 600; padding: 11px 18px; border-radius: 10px; border: 1px solid var(--az); background: var(--az); color: white; text-decoration: none; cursor: pointer; }
+  button.no { background: none; color: var(--az); font-weight: 500; }
+  .peq { font-size: 14px; color: var(--gr); } .ok { background: var(--ve2); border-color: var(--ve); }
+</style>
+</head>
+<body>
+<main id="m"><h1>Invitación a yo></h1><p class="sub">Cargando…</p></main>
+<script>
+"use strict";
+const m = document.getElementById("m");
+function E(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k.startsWith("on") ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v);
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false && k !== "") el.append(k);
+  return el;
+}
+const q = new URLSearchParams(location.hash.slice(1));
+const de = (q.get("de") || "").slice(0, 40), a = (q.get("a") || "").slice(0, 40), ts = q.get("ts") || "", h = q.get("h") || "", t = q.get("t") || "", e = +q.get("e") || 0;
+const bien = de && /^https:\/\/login\.tailscale\.com\/[\w\/?=&.-]+$/.test(ts) && /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net(:\d{1,5})?$/.test(h) && /^[\w-]{16,64}$/.test(t);
+const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const so = /Android/.test(ua) ? "android" : ios ? "ios" : /Windows/.test(ua) ? "windows" : /Macintosh/.test(ua) ? "mac" : "otro";
+const DESCARGA = { android: "https://play.google.com/store/apps/details?id=com.tailscale.ipn", ios: "https://apps.apple.com/app/tailscale/id1470499037",
+  windows: "https://tailscale.com/download/windows", mac: "https://tailscale.com/download/mac", otro: "https://tailscale.com/download" };
+const aparato = so === "android" || so === "ios" ? "móvil" : "ordenador";
+const CLAVE = "yoInv." + t;
+let paso = 0;
+try { paso = +localStorage[CLAVE] || 0; } catch (_) {}
+function ir(n) { paso = n; try { localStorage[CLAVE] = n; } catch (_) {} pintar(); }
+
+function tarjeta(n, titulo, texto, ...bts) {
+  const est = n < paso ? " hecho" : n > paso ? " luego" : "";
+  return E("section", { class: "paso" + est },
+    E("h2", {}, E("span", { class: "n" }, n < paso ? "✓" : String(n + 1)), titulo),
+    n === paso ? [E("p", {}, texto), E("div", { class: "bts" }, ...bts)] : n < paso ? E("button", { class: "no", onclick: () => ir(n) }, "Volver a este paso") : "");
+}
+function pintar() {
+  if (!bien) return m.replaceChildren(E("h1", {}, "Este enlace está roto"), E("p", {}, "Le falta algo (quizá se cortó al copiarlo). Pídele a quien te lo mandó que te lo envíe otra vez."));
+  if (e && Date.now() / 1000 > e) return m.replaceChildren(E("h1", {}, "Este enlace ha caducado"), E("p", {}, `Pídele a ${de} uno nuevo: en yo> son dos toques.`));
+  const fin = new Date(e * 1000).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+  m.replaceChildren(
+    E("h1", {}, `${de} te invita a yo>`),
+    E("p", { class: "sub" }, `${a ? "Hola, " + a + ". " : ""}Son 3 pasos (unos 5 minutos) y podréis escribiros. Hazlo en el ${aparato} donde quieras usarlo.`),
+    tarjeta(0, "Instala Tailscale y entra",
+      `Tailscale es una app gratuita que conecta tu ${aparato} con el PC de ${de} en privado (nada queda abierto a internet). Instálala, ábrela y entra con tu cuenta de Google, Apple o Microsoft.` +
+      (so === "android" || so === "ios" ? " Si te pide permiso para una VPN, acéptalo." : ""),
+      E("a", { class: "bt", href: DESCARGA[so], target: "_blank", rel: "noopener noreferrer" }, "⬇ Instalar Tailscale"),
+      E("button", { class: "no", onclick: () => ir(1) }, "Ya lo tengo y he entrado →")),
+    tarjeta(1, `Acepta la invitación de ${de}`,
+      `Se abre la web de Tailscale: entra con la MISMA cuenta que en la app y pulsa «Accept». Así ${de} te deja llegar a su PC (solo a su página de amigos).`,
+      E("a", { class: "bt", href: ts, target: "_blank", rel: "noopener noreferrer", onclick: () => setTimeout(() => ir(2), 800) }, "✅ Aceptar la invitación"),
+      E("button", { class: "no", onclick: () => ir(2) }, "Ya la he aceptado →")),
+    tarjeta(2, "Entra",
+      `Con Tailscale encendido (en la app: «Connected»), pulsa aquí y serás amigo de ${de}.`,
+      E("a", { class: "bt ok", href: h + "/?i=" + encodeURIComponent(t), rel: "noreferrer" }, `👋 Entrar en el yo> de ${de}`)),
+    paso === 2 ? E("p", { class: "peq" }, "¿No abre? Abre la app de Tailscale y comprueba que está encendida; si acabas de aceptar, espera unos segundos y vuelve a pulsar. ¿Sigue sin abrir? Vuelve al paso 2 (quizá la aceptaste con otra cuenta).") : "",
+    E("p", { class: "peq" }, `Este enlace es solo para ti: sirve una vez y caduca el ${fin}.`));
+}
+pintar();
+</script>
+</body>
+</html>
