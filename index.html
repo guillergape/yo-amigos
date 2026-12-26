@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- La guía pública de las invitaciones de yo> (1 Dic 2026, yo/invita.py). Se publica tal cual como index.html en
-     github.com/guillergape/yo-amigos (GitHub Pages). No lleva datos ni acceso a nada: todo lo de cada invitación va tras
+     tu GitHub Pages (su dirección va en yo.json «invita_guia»). No lleva datos ni acceso a nada: todo lo de cada invitación va tras
      «#» en el enlace (de, a, ts, h, t, e), y eso el navegador no se lo manda a nadie. -->
 <html lang="es">
 <head>
@@ -40,13 +40,16 @@ function E(tag, props, ...kids) {
   return el;
 }
 const q = new URLSearchParams(location.hash.slice(1));
-const de = (q.get("de") || "").slice(0, 40), a = (q.get("a") || "").slice(0, 40), ts = q.get("ts") || "", h = q.get("h") || "", t = q.get("t") || "", e = +q.get("e") || 0;
+const de = (q.get("de") || "").slice(0, 40), a = (q.get("a") || "").slice(0, 40), ts = q.get("ts") || "", h = q.get("h") || "", t = q.get("t") || "", e = +q.get("e") || 0, c = /^[\w-]{16,64}$/.test(q.get("c") || "") ? q.get("c") : "";  // 15 Dic (#85): código para crear su cuenta, si el enlace lo lleva
 const bien = de && /^https:\/\/login\.tailscale\.com\/[\w\/?=&.-]+$/.test(ts) && /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net(:\d{1,5})?$/.test(h) && /^[\w-]{16,64}$/.test(t);
 const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 const so = /Android/.test(ua) ? "android" : ios ? "ios" : /Windows/.test(ua) ? "windows" : /Macintosh/.test(ua) ? "mac" : "otro";
 const DESCARGA = { android: "https://play.google.com/store/apps/details?id=com.tailscale.ipn", ios: "https://apps.apple.com/app/tailscale/id1470499037",
   windows: "https://tailscale.com/download/windows", mac: "https://tailscale.com/download/mac", otro: "https://tailscale.com/download" };
-const aparato = so === "android" || so === "ios" ? "móvil" : "ordenador";
+// 11 Dic (noche 2): en el idioma del navegador del que la abre (no hay PC detrás: los textos van aquí)
+const EN = !/^es\b/i.test(navigator.language || "es"), L = (es, en) => EN ? en : es;
+if (EN) { document.documentElement.lang = "en"; document.title = "Invitation to yo>"; }
+const movil = so === "android" || so === "ios", aparato = L(movil ? "móvil" : "ordenador", movil ? "phone" : "computer");
 const CLAVE = "yoInv." + t;
 let paso = 0;
 try { paso = +localStorage[CLAVE] || 0; } catch (_) {}
@@ -56,29 +59,29 @@ function tarjeta(n, titulo, texto, ...bts) {
   const est = n < paso ? " hecho" : n > paso ? " luego" : "";
   return E("section", { class: "paso" + est },
     E("h2", {}, E("span", { class: "n" }, n < paso ? "✓" : String(n + 1)), titulo),
-    n === paso ? [E("p", {}, texto), E("div", { class: "bts" }, ...bts)] : n < paso ? E("button", { class: "no", onclick: () => ir(n) }, "Volver a este paso") : "");
+    n === paso ? [E("p", {}, texto), E("div", { class: "bts" }, ...bts)] : n < paso ? E("button", { class: "no", onclick: () => ir(n) }, L("Volver a este paso", "Back to this step")) : "");
 }
 function pintar() {
-  if (!bien) return m.replaceChildren(E("h1", {}, "Este enlace está roto"), E("p", {}, "Le falta algo (quizá se cortó al copiarlo). Pídele a quien te lo mandó que te lo envíe otra vez."));
-  if (e && Date.now() / 1000 > e) return m.replaceChildren(E("h1", {}, "Este enlace ha caducado"), E("p", {}, `Pídele a ${de} uno nuevo: en yo> son dos toques.`));
-  const fin = new Date(e * 1000).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+  if (!bien) return m.replaceChildren(E("h1", {}, L("Este enlace está roto", "This link is broken")), E("p", {}, L("Le falta algo (quizá se cortó al copiarlo). Pídele a quien te lo mandó que te lo envíe otra vez.", "Something is missing (maybe it got cut when copied). Ask whoever sent it to send it again.")));
+  if (e && Date.now() / 1000 > e) return m.replaceChildren(E("h1", {}, L("Este enlace ha caducado", "This link has expired")), E("p", {}, L(`Pídele a ${de} uno nuevo: en yo> son dos toques.`, `Ask ${de} for a new one: in yo> it takes two taps.`)));
+  const fin = new Date(e * 1000).toLocaleDateString(L("es-ES", "en-GB"), { day: "numeric", month: "long" });
   m.replaceChildren(
-    E("h1", {}, `${de} te invita a yo>`),
-    E("p", { class: "sub" }, `${a ? "Hola, " + a + ". " : ""}Son 3 pasos (unos 5 minutos) y podréis escribiros. Hazlo en el ${aparato} donde quieras usarlo.`),
-    tarjeta(0, "Instala Tailscale y entra",
-      `Tailscale es una app gratuita que conecta tu ${aparato} con el PC de ${de} en privado (nada queda abierto a internet). Instálala, ábrela y entra con tu cuenta de Google, Apple o Microsoft.` +
-      (so === "android" || so === "ios" ? " Si te pide permiso para una VPN, acéptalo." : ""),
-      E("a", { class: "bt", href: DESCARGA[so], target: "_blank", rel: "noopener noreferrer" }, "⬇ Instalar Tailscale"),
-      E("button", { class: "no", onclick: () => ir(1) }, "Ya lo tengo y he entrado →")),
-    tarjeta(1, `Acepta la invitación de ${de}`,
-      `Se abre la web de Tailscale: entra con la MISMA cuenta que en la app y pulsa «Accept». Así ${de} te deja llegar a su PC (solo a su página de amigos).`,
-      E("a", { class: "bt", href: ts, target: "_blank", rel: "noopener noreferrer", onclick: () => setTimeout(() => ir(2), 800) }, "✅ Aceptar la invitación"),
-      E("button", { class: "no", onclick: () => ir(2) }, "Ya la he aceptado →")),
-    tarjeta(2, "Entra",
-      `Con Tailscale encendido (en la app: «Connected»), pulsa aquí y serás amigo de ${de}.`,
-      E("a", { class: "bt ok", href: h + "/?i=" + encodeURIComponent(t), rel: "noreferrer" }, `👋 Entrar en el yo> de ${de}`)),
-    paso === 2 ? E("p", { class: "peq" }, "¿No abre? Abre la app de Tailscale y comprueba que está encendida; si acabas de aceptar, espera unos segundos y vuelve a pulsar. ¿Sigue sin abrir? Vuelve al paso 2 (quizá la aceptaste con otra cuenta).") : "",
-    E("p", { class: "peq" }, `Este enlace es solo para ti: sirve una vez y caduca el ${fin}.`));
+    E("h1", {}, L(`${de} te invita a yo>`, `${de} invites you to yo>`)),
+    E("p", { class: "sub" }, L(`${a ? "Hola, " + a + ". " : ""}Son 3 pasos (unos 5 minutos) y podréis escribiros. Hazlo en el ${aparato} donde quieras usarlo.`, `${a ? "Hi, " + a + ". " : ""}It's 3 steps (about 5 minutes) and you'll be able to write to each other. Do it on the ${aparato} where you want to use it.`)),
+    tarjeta(0, L("Instala Tailscale y entra", "Install Tailscale and sign in"),
+      L(`Tailscale es una app gratuita que conecta tu ${aparato} con el PC de ${de} en privado (nada queda abierto a internet). Instálala, ábrela y entra con tu cuenta de Google, Apple o Microsoft.`, `Tailscale is a free app that connects your ${aparato} to ${de}'s PC privately (nothing is left open to the internet). Install it, open it and sign in with your Google, Apple or Microsoft account.`) +
+      (movil ? L(" Si te pide permiso para una VPN, acéptalo.", " If it asks for VPN permission, accept it.") : ""),
+      E("a", { class: "bt", href: DESCARGA[so], target: "_blank", rel: "noopener noreferrer" }, L("⬇ Instalar Tailscale", "⬇ Install Tailscale")),
+      E("button", { class: "no", onclick: () => ir(1) }, L("Ya lo tengo y he entrado →", "I have it and I'm signed in →"))),
+    tarjeta(1, L(`Acepta la invitación de ${de}`, `Accept ${de}'s invitation`),
+      L(`Se abre la web de Tailscale: entra con la MISMA cuenta que en la app y pulsa «Accept». Así ${de} te deja llegar a su PC (solo a su página de amigos).`, `Tailscale's website opens: sign in with the SAME account as in the app and press «Accept». That way ${de} lets you reach their PC (only their friends page).`),
+      E("a", { class: "bt", href: ts, target: "_blank", rel: "noopener noreferrer", onclick: () => setTimeout(() => ir(2), 800) }, L("✅ Aceptar la invitación", "✅ Accept the invitation")),
+      E("button", { class: "no", onclick: () => ir(2) }, L("Ya la he aceptado →", "I've accepted it →"))),
+    tarjeta(2, L("Entra", "Go in"),
+      L(`Con Tailscale encendido (en la app: «Connected»), pulsa aquí y serás amigo de ${de}.`, `With Tailscale on (in the app: «Connected»), press here and you'll be friends with ${de}.`),
+      E("a", { class: "bt ok", href: h + "/?i=" + encodeURIComponent(t) + (c ? "&c=" + encodeURIComponent(c) : ""), rel: "noreferrer" }, L(`👋 Entrar en el yo> de ${de}`, `👋 Go into ${de}'s yo>`))),
+    paso === 2 ? E("p", { class: "peq" }, L("¿No abre? Abre la app de Tailscale y comprueba que está encendida; si acabas de aceptar, espera unos segundos y vuelve a pulsar. ¿Sigue sin abrir? Vuelve al paso 2 (quizá la aceptaste con otra cuenta).", "Not opening? Open the Tailscale app and check it's on; if you just accepted, wait a few seconds and press again. Still not opening? Go back to step 2 (maybe you accepted with another account).")) : "",
+    E("p", { class: "peq" }, L(`Este enlace es solo para ti: sirve una vez y caduca el ${fin}.`, `This link is just for you: it works once and expires on ${fin}.`)));
 }
 pintar();
 </script>
